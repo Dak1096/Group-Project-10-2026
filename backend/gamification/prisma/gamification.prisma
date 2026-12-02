@@ -1,0 +1,202 @@
+// Các model của module Gamification (Người 4), ghép vào backend/prisma/schema.prisma của Người 3.
+// Chưa chạy `prisma validate` (môi trường làm việc không có Prisma CLI), hãy chạy khi ghép vào repo.
+// Repo (src/adapters/pg-repo.js) truy vấn bằng SQL thô nên chỉ phụ thuộc vào tên bảng, tên cột và các chỉ mục UNIQUE ở đây;
+// `node scripts/check-schema-drift.js` so khớp file này với prisma/gamification.sql.
+// tenant_id/class_id để trống được: học viên cá nhân chưa thuộc trung tâm. user_id là chuỗi, không có khóa ngoại tới users.
+
+model XpLedger {
+  id         BigInt   @id @default(autoincrement())
+  userId     String   @map("user_id")
+  tenantId   String?  @map("tenant_id")
+  classId    String?  @map("class_id")
+  eventId    String   @map("event_id")
+  reason     String
+  points     Int // âm = dòng bù trừ
+  refEventId String?  @map("ref_event_id") // dòng bù trừ trỏ về sự kiện gốc
+  localDate  String   @map("local_date") @db.VarChar(10)
+  weekId     String   @map("week_id") @db.VarChar(10) // thứ Hai của tuần theo giờ Việt Nam
+  occurredAt DateTime @map("occurred_at")
+  meta       Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([eventId, reason])
+  @@index([userId, localDate])
+  @@index([userId, weekId])
+  @@index([refEventId])
+  @@map("xp_ledger")
+}
+
+model ProcessedEvent {
+  consumer    String
+  eventId     String   @map("event_id")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([consumer, eventId])
+  @@map("gamification_processed_events")
+}
+
+model DailyActivity {
+  userId    String @map("user_id")
+  localDate String @map("local_date") @db.VarChar(10)
+  xp        Int    @default(0)
+  sessions  Int    @default(0)
+
+  @@id([userId, localDate])
+  @@map("daily_activity")
+}
+
+model Streak {
+  userId         String  @id @map("user_id")
+  current        Int     @default(0)
+  longest        Int     @default(0)
+  lastDate       String? @map("last_date") @db.VarChar(10)
+  freezeUsedWeek String? @map("freeze_used_week") @db.VarChar(10)
+
+  @@map("streaks")
+}
+
+model BadgeUnlock {
+  userId     String   @map("user_id")
+  badgeId    String   @map("badge_id")
+  unlockedAt DateTime @map("unlocked_at")
+
+  @@id([userId, badgeId])
+  @@map("badge_unlocks")
+}
+
+model Quest {
+  id          String    @id // `${userId}:${localDate}:${slot}`
+  userId      String    @map("user_id")
+  localDate   String    @map("local_date") @db.VarChar(10)
+  slot        Int
+  type        String
+  params      Json
+  text        String
+  target      Int
+  progress    Int       @default(0)
+  reward      Int
+  completedAt DateTime? @map("completed_at")
+  rewardedAt  DateTime? @map("rewarded_at")
+
+  @@unique([userId, localDate, slot])
+  @@map("quests")
+}
+
+model Notification {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id")
+  localDate String   @map("local_date") @db.VarChar(10)
+  type      String
+  payload   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, localDate]) // tối đa 1 thông báo/người/ngày
+  @@map("notifications")
+}
+
+model GamificationProfile {
+  userId         String  @id @map("user_id")
+  timezone       String  @default("Asia/Ho_Chi_Minh")
+  nickname       String?
+  hidden         Boolean @default(false)
+  streakReminder Boolean @default(true) @map("streak_reminder")
+
+  @@map("gamification_profiles")
+}
+
+model LastWrong {
+  userId     String @map("user_id")
+  questionId String @map("question_id")
+
+  @@id([userId, questionId]) // có dòng = câu này lần gần nhất làm sai
+  @@map("last_wrong")
+}
+
+model UserStats {
+  userId            String @id @map("user_id")
+  sessionsCompleted Int    @default(0) @map("sessions_completed")
+  perfectSessions   Int    @default(0) @map("perfect_sessions")
+
+  @@map("gamification_user_stats")
+}
+
+model MasteredKc {
+  userId String @map("user_id")
+  kcId   String @map("kc_id")
+
+  @@id([userId, kcId])
+  @@map("mastered_kc")
+}
+
+model WeakKc {
+  userId  String @map("user_id")
+  kcId    String @map("kc_id")
+  name    String?
+  mastery Float
+
+  @@id([userId, kcId])
+  @@map("weak_kc")
+}
+
+model WeakPhonemes {
+  userId   String @id @map("user_id")
+  phonemes Json
+
+  @@map("weak_phonemes")
+}
+
+model PronState {
+  userId   String @id @map("user_id")
+  combo    Int    @default(0)
+  maxCombo Int    @default(0) @map("max_combo")
+  passed   Int    @default(0)
+
+  @@map("pron_state")
+}
+
+model PronAudioHash {
+  userId    String   @map("user_id")
+  audioHash String   @map("audio_hash")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, audioHash])
+  @@map("pron_audio_hashes")
+}
+
+model PronItemLast {
+  userId String @map("user_id")
+  itemId String @map("item_id")
+  lastAt BigInt @map("last_at") // epoch ms của lần chấm hợp lệ gần nhất
+
+  @@id([userId, itemId])
+  @@map("pron_item_last")
+}
+
+// Bản sao bảng xếp hạng tuần trong Postgres: nguồn dựng lại Redis (Leaderboard.reconcile)
+model LeaderboardWeekly {
+  weekId    String  @map("week_id") @db.VarChar(10)
+  userId    String  @map("user_id")
+  tenantId  String? @map("tenant_id")
+  classId   String? @map("class_id")
+  xp        Int    @default(0)
+  reachedAt BigInt @map("reached_at") // epoch ms lúc đạt mốc điểm hiện tại, dùng xử lý hòa điểm
+
+  @@id([weekId, userId])
+  @@index([weekId, tenantId])
+  @@index([weekId, classId])
+  @@map("leaderboard_weekly")
+}
+
+// Outbox của module: xp.awarded và badge.unlocked được ghi cùng giao dịch với dữ liệu,
+// worker đọc rồi phát đi (service.publishOutbox). Nếu Người 3 đã có bảng outbox chung thì đổi PgRepo.insertOutbox.
+model GamificationOutbox {
+  id          BigInt    @id @default(autoincrement())
+  eventId     String    @unique @map("event_id")
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at")
+  publishedAt DateTime? @map("published_at")
+
+  @@index([publishedAt])
+  @@map("gamification_outbox")
+}

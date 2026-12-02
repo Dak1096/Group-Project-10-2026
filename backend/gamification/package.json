@@ -1,0 +1,18 @@
+{
+  "name": "gamification",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Module Gamification (Người 4): XP ledger, level, streak, huy hiệu, bảng xếp hạng, nhiệm vụ, thưởng luyện nói",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "test:pg": "node scripts/setup-test-db.js && node --test --test-concurrency=1 \"test/*.test.js\""
+  },
+  "peerDependencies": {
+    "@prisma/client": "*",
+    "ioredis": "*"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

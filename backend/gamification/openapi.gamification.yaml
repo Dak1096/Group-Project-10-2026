@@ -1,0 +1,166 @@
+openapi: 3.0.3
+info:
+  title: Gamification API (Người 4)
+  version: 0.2.0
+  description: |
+    Đoạn OpenAPI của module Gamification để Người 3 gộp vào file OpenAPI chung và Người 5 dựng mock.
+    Mọi đường dẫn nằm dưới /api (Caddy chuyển /api/* sang backend và không cắt tiền tố).
+    Phạm vi dữ liệu (lớp, trung tâm) luôn lấy từ phiên đăng nhập, không nhận từ query.
+    Định dạng lỗi {error:{code,message}} là đề xuất, cần khớp với bảng mã lỗi chuẩn hóa của Người 3.
+servers:
+  - url: /api
+security:
+  - session: []
+paths:
+  /me/progress:
+    get:
+      summary: Tiến độ của tôi (XP, level, streak, huy hiệu, combo luyện nói)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Progress' }
+        '401': { $ref: '#/components/responses/Error' }
+  /leaderboard:
+    get:
+      summary: Bảng xếp hạng tuần (reset thứ Hai 00:00 giờ Việt Nam)
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [class, center, global], default: class }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Leaderboard' }
+        '400': { $ref: '#/components/responses/Error' }   # INVALID_SCOPE, NO_CLASS, NO_CENTER
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }   # FEATURE_DISABLED (tenant tắt bảng xếp hạng)
+        '503': { $ref: '#/components/responses/Error' }   # LEADERBOARD_UNAVAILABLE (Redis lỗi)
+  /quests:
+    get:
+      summary: Ba nhiệm vụ của ngày hôm nay (theo múi giờ của người dùng)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quests' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }   # FEATURE_DISABLED
+  /me/leaderboard-privacy:
+    patch:
+      summary: Đặt nickname hoặc ẩn khỏi bảng xếp hạng
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname: { type: string, minLength: 2, maxLength: 24, description: 'Chữ, số, khoảng trắng, _ . -' }
+                hidden: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { updated: { type: boolean } } }
+        '400': { $ref: '#/components/responses/Error' }   # INVALID_NICKNAME, INVALID_HIDDEN
+        '401': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+  responses:
+    Error:
+      description: Lỗi
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+  schemas:
+    Progress:
+      type: object
+      properties:
+        total_xp: { type: integer }
+        level: { type: integer }
+        xp_into_level: { type: integer }
+        xp_for_next_level: { type: integer }
+        next_level_at: { type: integer }
+        today:
+          type: object
+          properties:
+            date: { type: string, example: '2026-12-02' }
+            xp: { type: integer }
+            sessions: { type: integer }
+            daily_cap: { type: integer }
+        streak:
+          type: object
+          properties:
+            current: { type: integer }
+            longest: { type: integer }
+            activeToday: { type: boolean }
+            freezeAvailable: { type: boolean }
+        badges:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, example: combo_5 }
+              unlocked_at: { type: string, format: date-time }
+        pronunciation:
+          type: object
+          properties:
+            combo: { type: integer }
+            max_combo: { type: integer }
+            passed: { type: integer }
+    Leaderboard:
+      type: object
+      properties:
+        scope: { type: string }
+        week_id: { type: string, example: '2026-11-30', description: Thứ Hai đầu tuần theo giờ Việt Nam }
+        entries:
+          type: array
+          items:
+            type: object
+            properties:
+              rank: { type: integer }
+              display_name: { type: string, description: 'Nickname hoặc Learner-xxxx, không bao giờ là tên thật' }
+              xp: { type: integer }
+              is_me: { type: boolean }
+        me:
+          nullable: true
+          type: object
+          description: null khi người dùng đang ẩn hoặc chưa có XP tuần này
+          properties:
+            rank: { type: integer }
+            xp: { type: integer }
+    Quests:
+      type: object
+      properties:
+        date: { type: string }
+        quests:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [COMPLETE_SESSION, ANSWER_KC, DUE_REVIEW, PASS_PRONUNCIATION, PHONEME_FOCUS] }
+              text: { type: string }
+              target: { type: integer }
+              progress: { type: integer }
+              reward: { type: integer }
+              completed: { type: boolean }

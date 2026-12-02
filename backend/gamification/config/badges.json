@@ -1,0 +1,10 @@
+[
+  { "id": "streak_7", "name": "7 ngày liên tiếp", "conditions": [{ "metric": "streak_current", "op": ">=", "value": 7 }] },
+  { "id": "streak_30", "name": "30 ngày liên tiếp", "conditions": [{ "metric": "streak_current", "op": ">=", "value": 30 }] },
+  { "id": "perfect_10", "name": "10 phiên đúng 100%", "conditions": [{ "metric": "perfect_sessions", "op": ">=", "value": 10 }] },
+  { "id": "vocab_master_100", "name": "100 từ đạt mastery từ 0.9", "conditions": [{ "metric": "mastered_vocab", "op": ">=", "value": 100 }] },
+  { "id": "xp_1000", "name": "Đạt 1000 XP", "conditions": [{ "metric": "xp_total", "op": ">=", "value": 1000 }] },
+  { "id": "level_5", "name": "Đạt level 5", "conditions": [{ "metric": "level", "op": ">=", "value": 5 }] },
+  { "id": "combo_5", "name": "Combo luyện nói 5", "conditions": [{ "metric": "pron_max_combo", "op": ">=", "value": 5 }] },
+  { "id": "combo_10", "name": "Combo luyện nói 10", "conditions": [{ "metric": "pron_max_combo", "op": ">=", "value": 10 }] }
+]

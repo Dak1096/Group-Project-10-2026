@@ -1,0 +1,44 @@
+{
+  "defaultTimezone": "Asia/Ho_Chi_Minh",
+  "featureFlagsDefault": { "leaderboard": true, "quests": true },
+  "xp": {
+    "sessionComplete": 20,
+    "correctAnswer": 2,
+    "reviewOnSchedule": 3,
+    "fixedPreviousWrong": 5,
+    "perfectSession": 10,
+    "chatbotAsk": 1,
+    "chatbotAskMaxPerDay": 5,
+    "dailyCap": 300
+  },
+  "sessions": {
+    "eligibleModes": ["PRACTICE"],
+    "minQuestions": 10
+  },
+  "level": { "base": 100, "exponent": 1.5 },
+  "streak": { "minXpForDay": 20 },
+  "pronunciation": {
+    "passXp": 5,
+    "dailyCap": 100,
+    "rescoreWindowSeconds": 60,
+    "passScore": 85,
+    "redBelow": 60,
+    "greenFrom": 80
+  },
+  "leaderboard": {
+    "keyTtlDays": 21,
+    "defaultLimit": 50,
+    "maxLimit": 100
+  },
+  "notifications": { "streakReminderHour": 19 },
+  "quests": {
+    "perDay": 3,
+    "templates": {
+      "COMPLETE_SESSION": { "text": "Hoàn thành {target} phiên luyện tập", "target": 1, "reward": 10 },
+      "ANSWER_KC": { "text": "Làm {target} câu về {kc_name}", "target": 5, "reward": 15 },
+      "DUE_REVIEW": { "text": "Ôn {target} từ đến hạn", "target": 5, "reward": 10 },
+      "PASS_PRONUNCIATION": { "text": "Đọc đạt {target} mục luyện nói", "target": 3, "reward": 15 },
+      "PHONEME_FOCUS": { "text": "Luyện {target} mục có âm {phoneme}", "target": 3, "reward": 15 }
+    }
+  }
+}
